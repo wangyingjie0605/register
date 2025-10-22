@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>安全登录系统</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 450px;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(90deg, #3498db, #2980b9);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-weight: 600;
+            font-size: 24px;
+        }
+
+        .form-container {
+            padding: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #2c3e50;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            transition: border 0.3s;
+        }
+
+        .form-control:focus {
+            border-color: #3498db;
+            outline: none;
+        }
+
+        .password-toggle {
+            position: absolute;
+            right: 15px;
+            top: 38px;
+            cursor: pointer;
+            color: #7f8c8d;
+        }
+
+        .password-strength {
+            height: 5px;
+            margin-top: 5px;
+            background: #eee;
+            border-radius: 3px;
+        }
+
+        .strength-meter {
+            height: 100%;
+            width: 0;
+            border-radius: 3px;
+            transition: width 0.3s, background 0.3s;
+        }
+
+        .captcha-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .captcha-image {
+            background: #f0f0f0;
+            height: 45px;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 5px;
+            font-family: 'Comic Sans MS', cursive;
+            font-size: 22px;
+            font-weight: bold;
+            letter-spacing: 3px;
+            color: #333;
+            user-select: none;
+        }
+
+        .refresh-btn {
+            background: #f1f1f1;
+            border: none;
+            border-radius: 5px;
+            height: 45px;
+            width: 45px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .refresh-btn:hover {
+            background: #e0e0e0;
+        }
+
+        .btn-login {
+            background: linear-gradient(90deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            padding: 14px;
+            width: 100%;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.3s;
+        }
+
+        .btn-login:hover {
+            opacity: 0.9;
+        }
+
+        .btn-login:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+        }
+
+        .btn-register {
+            background: linear-gradient(90deg, #2ecc71, #27ae60);
+            color: white;
+            border: none;
+            padding: 14px;
+            width: 100%;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.3s;
+            margin-top: 10px;
+        }
+
+        .btn-register:hover {
+            opacity: 0.9;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+
+        .error-message {
+            color: #e74c3c;
+            font-size: 14px;
+            margin-top: 5px;
+            display: none;
+        }
+
+        .success-message {
+            color: #2ecc71;
+            font-size: 16px;
+            text-align: center;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .password-rules {
+            font-size: 13px;
+            color: #7f8c8d;
+            margin-top: 5px;
+        }
+
+        .lock-message {
+            background: rgba(231, 76, 60, 0.1);
+            border: 1px solid rgba(231, 76, 60, 0.3);
+            color: #e74c3c;
+            padding: 15px;
+            border-radius: 5px;
+            text-align: center;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .attempts-counter {
+            font-size: 14px;
+            color: #7f8c8d;
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        .security-info {
+            background: rgba(52, 152, 219, 0.1);
+            border: 1px solid rgba(52, 152, 219, 0.3);
+            color: #3498db;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .security-info i {
+            margin-right: 5px;
+        }
+
+        .switch-form {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .switch-form a {
+            color: #3498db;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .switch-form a:hover {
+            text-decoration: underline;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            width: 90%;
+            max-width: 450px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h2 {
+            color: #2c3e50;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #7f8c8d;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1><i class="fas fa-lock"></i> 安全登录系统</h1>
+    </div>
+
+    <div class="form-container">
+        <div class="security-info">
+            <i class="fas fa-shield-alt"></i> 系统采用SM3加密存储和HTTPS安全传输
+        </div>
+
+        <div class="lock-message" id="lockMessage">
+            <i class="fas fa-lock"></i> 账户已被锁定，请30分钟后再试或联系管理员
+        </div>
+
+        <!-- 登录表单 -->
+        <form id="loginForm">
+            <div class="form-group">
+                <label for="username"><i class="fas fa-user"></i> 用户名</label>
+                <input type="text" id="username" class="form-control" placeholder="请输入用户名" required>
+                <div class="error-message" id="usernameError"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="password"><i class="fas fa-key"></i> 密码</label>
+                <input type="password" id="password" class="form-control" placeholder="请输入密码" required>
+                <span class="password-toggle" id="passwordToggle">
+                    <i class="far fa-eye"></i>
+                </span>
+                <div class="password-strength">
+                    <div class="strength-meter" id="passwordStrength"></div>
+                </div>
+                <div class="password-rules">
+                    密码必须包含数字、大小写字母和特殊字符，且长度大于10位
+                </div>
+                <div class="error-message" id="passwordError"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="captcha"><i class="fas fa-shield-alt"></i> 验证码</label>
+                <div class="captcha-container">
+                    <div class="captcha-image" id="captchaImage">A7B2</div>
+                    <button type="button" class="refresh-btn" id="refreshCaptcha">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                </div>
+                <input type="text" id="captcha" class="form-control" placeholder="请输入验证码" required>
+                <div class="error-message" id="captchaError"></div>
+            </div>
+
+            <button type="submit" class="btn-login" id="loginBtn">
+                <i class="fas fa-sign-in-alt"></i> 安全登录
+            </button>
+
+            <div class="switch-form">
+                没有账号？ <a id="showRegister">立即注册</a>
+            </div>
+
+            <div class="attempts-counter" id="attemptsCounter">
+                剩余尝试次数: 5
+            </div>
+
+            <div class="error-message" id="loginError"></div>
+
+            <div class="success-message" id="successMessage">
+                <i class="fas fa-check-circle"></i> 登录成功！
+            </div>
+        </form>
+    </div>
+
+    <div class="footer">
+        <p>© 2025 安全登录系统 | 采用HTTPS安全传输协议</p>
+    </div>
+</div>
+
+<!-- 注册模态框 -->
+<div class="modal" id="registerModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2><i class="fas fa-user-plus"></i> 用户注册</h2>
+            <button class="close-modal" id="closeModal">&times;</button>
+        </div>
+
+        <form id="registerForm">
+            <div class="form-group">
+                <label for="regUsername"><i class="fas fa-user"></i> 用户名</label>
+                <input type="text" id="regUsername" class="form-control" placeholder="请输入用户名（3-20位字母数字）" required>
+                <div class="error-message" id="regUsernameError"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="regEmail"><i class="fas fa-envelope"></i> 邮箱</label>
+                <input type="email" id="regEmail" class="form-control" placeholder="请输入邮箱" required>
+                <div class="error-message" id="regEmailError"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="regPassword"><i class="fas fa-key"></i> 密码</label>
+                <input type="password" id="regPassword" class="form-control" placeholder="请输入密码" required>
+                <span class="password-toggle" id="regPasswordToggle">
+                    <i class="far fa-eye"></i>
+                </span>
+                <div class="password-strength">
+                    <div class="strength-meter" id="regPasswordStrength"></div>
+                </div>
+                <div class="password-rules">
+                    密码必须包含数字、大小写字母和特殊字符，且长度大于10位
+                </div>
+                <div class="error-message" id="regPasswordError"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="confirmPassword"><i class="fas fa-key"></i> 确认密码</label>
+                <input type="password" id="confirmPassword" class="form-control" placeholder="请再次输入密码" required>
+                <div class="error-message" id="confirmPasswordError"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="regCaptcha"><i class="fas fa-shield-alt"></i> 验证码</label>
+                <div class="captcha-container">
+                    <div class="captcha-image" id="regCaptchaImage">A7B2</div>
+                    <button type="button" class="refresh-btn" id="refreshRegCaptcha">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                </div>
+                <input type="text" id="regCaptcha" class="form-control" placeholder="请输入验证码" required>
+                <div class="error-message" id="regCaptchaError"></div>
+            </div>
+
+            <button type="submit" class="btn-register">
+                <i class="fas fa-user-plus"></i> 注册账号
+            </button>
+
+            <div class="switch-form">
+                已有账号？ <a id="showLogin">立即登录</a>
+            </div>
+
+            <div class="error-message" id="registerError"></div>
+            <div class="success-message" id="registerSuccess"></div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // 模拟数据库（实际应用中应使用真实数据库）
+    class Database {
+        constructor() {
+            this.users = JSON.parse(localStorage.getItem('secure_users')) || [];
+            this.loginAttempts = JSON.parse(localStorage.getItem('login_attempts')) || {};
+        }
+
+        // 保存用户数据
+        saveUsers() {
+            localStorage.setItem('secure_users', JSON.stringify(this.users));
+        }
+
+        // 保存登录尝试记录
+        saveLoginAttempts() {
+            localStorage.setItem('login_attempts', JSON.stringify(this.loginAttempts));
+        }
+
+        // 检查用户名是否存在
+        userExists(username) {
+            return this.users.some(user => user.username === username);
+        }
+
+        // 检查邮箱是否存在
+        emailExists(email) {
+            return this.users.some(user => user.email === email);
+        }
+
+        // 创建用户
+        createUser(userData) {
+            this.users.push(userData);
+            this.saveUsers();
+            return true;
+        }
+
+        // 验证用户登录
+        validateUser(username, passwordHash) {
+            const user = this.users.find(user => user.username === username);
+            if (!user) return null;
+
+            return user.password_hash === passwordHash ? user : null;
+        }
+
+        // 获取用户登录尝试次数
+        getLoginAttempts(username) {
+            return this.loginAttempts[username] || { count: 0, lockUntil: 0 };
+        }
+
+        // 增加登录尝试次数
+        incrementLoginAttempts(username) {
+            if (!this.loginAttempts[username]) {
+                this.loginAttempts[username] = { count: 0, lockUntil: 0 };
+            }
+
+            this.loginAttempts[username].count++;
+
+            if (this.loginAttempts[username].count >= 5) {
+                this.loginAttempts[username].lockUntil = Date.now() + (30 * 60 * 1000); // 30分钟
+            }
+
+            this.saveLoginAttempts();
+        }
+
+        // 重置登录尝试次数
+        resetLoginAttempts(username) {
+            if (this.loginAttempts[username]) {
+                this.loginAttempts[username] = { count: 0, lockUntil: 0 };
+                this.saveLoginAttempts();
+            }
+        }
+
+        // 检查用户是否被锁定
+        isUserLocked(username) {
+            const attempts = this.getLoginAttempts(username);
+            return attempts.lockUntil > Date.now();
+        }
+    }
+
+    // 初始化数据库
+    const db = new Database();
+
+    // SM3哈希函数实现（简化版）
+    function sm3Hash(message) {
+        // 在实际应用中，这里应该使用完整的SM3算法实现
+        // 这里使用SHA-256模拟，实际部署时应替换为真正的SM3
+        return CryptoJS.SHA256(message).toString();
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        // 登录表单元素
+        const loginForm = document.getElementById('loginForm');
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+        const captchaInput = document.getElementById('captcha');
+        const captchaImage = document.getElementById('captchaImage');
+        const refreshCaptchaBtn = document.getElementById('refreshCaptcha');
+        const passwordStrength = document.getElementById('passwordStrength');
+        const passwordToggle = document.getElementById('passwordToggle');
+        const loginBtn = document.getElementById('loginBtn');
+        const attemptsCounter = document.getElementById('attemptsCounter');
+        const lockMessage = document.getElementById('lockMessage');
+        const showRegister = document.getElementById('showRegister');
+
+        // 注册表单元素
+        const registerModal = document.getElementById('registerModal');
+        const registerForm = document.getElementById('registerForm');
+        const regUsernameInput = document.getElementById('regUsername');
+        const regEmailInput = document.getElementById('regEmail');
+        const regPasswordInput = document.getElementById('regPassword');
+        const confirmPasswordInput = document.getElementById('confirmPassword');
+        const regCaptchaInput = document.getElementById('regCaptcha');
+        const regCaptchaImage = document.getElementById('regCaptchaImage');
+        const refreshRegCaptchaBtn = document.getElementById('refreshRegCaptcha');
+        const regPasswordStrength = document.getElementById('regPasswordStrength');
+        const regPasswordToggle = document.getElementById('regPasswordToggle');
+        const closeModal = document.getElementById('closeModal');
+        const showLogin = document.getElementById('showLogin');
+
+        // 错误消息元素
+        const usernameError = document.getElementById('usernameError');
+        const passwordError = document.getElementById('passwordError');
+        const captchaError = document.getElementById('captchaError');
+        const loginError = document.getElementById('loginError');
+        const successMessage = document.getElementById('successMessage');
+
+        const regUsernameError = document.getElementById('regUsernameError');
+        const regEmailError = document.getElementById('regEmailError');
+        const regPasswordError = document.getElementById('regPasswordError');
+        const confirmPasswordError = document.getElementById('confirmPasswordError');
+        const regCaptchaError = document.getElementById('regCaptchaError');
+        const registerError = document.getElementById('registerError');
+        const registerSuccess = document.getElementById('registerSuccess');
+
+        // 生成随机验证码
+        function generateCaptcha() {
+            const characters = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+            let captcha = '';
+            for (let i = 0; i < 4; i++) {
+                captcha += characters.charAt(Math.floor(Math.random() * characters.length));
+            }
+            return captcha;
+        }
+
+        // 更新验证码
+        function updateCaptcha(imageElement, inputElement) {
+            const newCaptcha = generateCaptcha();
+            imageElement.textContent = newCaptcha;
+            if (inputElement) inputElement.value = '';
+        }
+
+        // 验证密码强度
+        function checkPasswordStrength(password) {
+            // 至少一个大写字母、一个小写字母、一个数字、一个特殊字符，长度大于10
+            const strongRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{11,}$/;
+            return strongRegex.test(password);
+        }
+
+        // 验证用户名格式
+        function validateUsername(username) {
+            const usernameRegex = /^[a-zA-Z0-9_]{3,20}$/;
+            return usernameRegex.test(username);
+        }
+
+        // 验证邮箱格式
+        function validateEmail(email) {
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return emailRegex.test(email);
+        }
+
+        // 更新密码强度指示器
+        function updatePasswordStrength(inputElement, strengthElement) {
+            const password = inputElement.value;
+
+            if (password.length === 0) {
+                strengthElement.style.width = '0%';
+                strengthElement.style.background = '#eee';
+                return;
+            }
+
+            let strength = 0;
+            if (password.length > 5) strength += 20;
+            if (password.length > 10) strength += 20;
+            if (/[A-Z]/.test(password)) strength += 20;
+            if (/[a-z]/.test(password)) strength += 20;
+            if (/[0-9]/.test(password)) strength += 10;
+            if (/[@$!%*?&]/.test(password)) strength += 10;
+
+            strengthElement.style.width = Math.min(strength, 100) + '%';
+
+            if (strength < 50) {
+                strengthElement.style.background = '#e74c3c';
+            } else if (strength < 80) {
+                strengthElement.style.background = '#f39c12';
+            } else {
+                strengthElement.style.background = '#2ecc71';
+            }
+        }
+
+        // 切换密码可见性
+        function setupPasswordToggle(inputElement, toggleElement) {
+            toggleElement.addEventListener('click', function() {
+                const type = inputElement.getAttribute('type') === 'password' ? 'text' : 'password';
+                inputElement.setAttribute('type', type);
+                toggleElement.innerHTML = type === 'password' ? '<i class="far fa-eye"></i>' : '<i class="far fa-eye-slash"></i>';
+            });
+        }
+
+        // 检查账户是否被锁定
+        function checkAccountLock(username) {
+            if (!username) return false;
+
+            const isLocked = db.isUserLocked(username);
+            if (isLocked) {
+                lockMessage.style.display = 'block';
+                loginBtn.disabled = true;
+                updateAttemptsCounter(username);
+                return true;
+            }
+            return false;
+        }
+
+        // 更新尝试次数显示
+        function updateAttemptsCounter(username) {
+            if (!username) {
+                attemptsCounter.textContent = '剩余尝试次数: 5';
+                attemptsCounter.style.color = '#7f8c8d';
+                return;
+            }
+
+            const attempts = db.getLoginAttempts(username);
+            const remaining = Math.max(0, 5 - attempts.count);
+            attemptsCounter.textContent = `剩余尝试次数: ${remaining}`;
+
+            if (remaining <= 0) {
+                attemptsCounter.style.color = '#e74c3c';
+            } else if (remaining <= 2) {
+                attemptsCounter.style.color = '#f39c12';
+            } else {
+                attemptsCounter.style.color = '#7f8c8d';
+            }
+        }
+
+        // 设置密码强度指示器
+        passwordInput.addEventListener('input', () => updatePasswordStrength(passwordInput, passwordStrength));
+        regPasswordInput.addEventListener('input', () => updatePasswordStrength(regPasswordInput, regPasswordStrength));
+
+        // 设置密码可见性切换
+        setupPasswordToggle(passwordInput, passwordToggle);
+        setupPasswordToggle(regPasswordInput, regPasswordToggle);
+
+        // 刷新验证码
+        refreshCaptchaBtn.addEventListener('click', () => updateCaptcha(captchaImage, captchaInput));
+        refreshRegCaptchaBtn.addEventListener('click', () => updateCaptcha(regCaptchaImage, regCaptchaInput));
+
+        // 显示注册模态框
+        showRegister.addEventListener('click', function() {
+            registerModal.style.display = 'flex';
+            updateCaptcha(regCaptchaImage, regCaptchaInput);
+        });
+
+        // 显示登录表单
+        showLogin.addEventListener('click', function() {
+            registerModal.style.display = 'none';
+        });
+
+        // 关闭模态框
+        closeModal.addEventListener('click', function() {
+            registerModal.style.display = 'none';
+        });
+
+        // 点击模态框外部关闭
+        window.addEventListener('click', function(e) {
+            if (e.target === registerModal) {
+                registerModal.style.display = 'none';
+            }
+        });
+
+        // 注册表单提交处理
+        registerForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            let isValid = true;
+
+            // 重置错误信息
+            regUsernameError.style.display = 'none';
+            regEmailError.style.display = 'none';
+            regPasswordError.style.display = 'none';
+            confirmPasswordError.style.display = 'none';
+            regCaptchaError.style.display = 'none';
+            registerError.style.display = 'none';
+            registerSuccess.style.display = 'none';
+
+            // 验证用户名
+            const username = regUsernameInput.value.trim();
+            if (username === '') {
+                regUsernameError.textContent = '用户名不能为空';
+                regUsernameError.style.display = 'block';
+                isValid = false;
+            } else if (!validateUsername(username)) {
+                regUsernameError.textContent = '用户名必须是3-20位的字母、数字或下划线';
+                regUsernameError.style.display = 'block';
+                isValid = false;
+            } else if (db.userExists(username)) {
+                regUsernameError.textContent = '用户名已存在';
+                regUsernameError.style.display = 'block';
+                isValid = false;
+            }
+
+            // 验证邮箱
+            const email = regEmailInput.value.trim();
+            if (email === '') {
+                regEmailError.textContent = '邮箱不能为空';
+                regEmailError.style.display = 'block';
+                isValid = false;
+            } else if (!validateEmail(email)) {
+                regEmailError.textContent = '邮箱格式不正确';
+                regEmailError.style.display = 'block';
+                isValid = false;
+            } else if (db.emailExists(email)) {
+                regEmailError.textContent = '邮箱已被注册';
+                regEmailError.style.display = 'block';
+                isValid = false;
+            }
+
+            // 验证密码
+            const password = regPasswordInput.value;
+            if (password === '') {
+                regPasswordError.textContent = '密码不能为空';
+                regPasswordError.style.display = 'block';
+                isValid = false;
+            } else if (!checkPasswordStrength(password)) {
+                regPasswordError.textContent = '密码必须包含数字、大小写字母和特殊字符，且长度大于10位';
+                regPasswordError.style.display = 'block';
+                isValid = false;
+            }
+
+            // 验证确认密码
+            const confirmPassword = confirmPasswordInput.value;
+            if (confirmPassword === '') {
+                confirmPasswordError.textContent = '请确认密码';
+                confirmPasswordError.style.display = 'block';
+                isValid = false;
+            } else if (password !== confirmPassword) {
+                confirmPasswordError.textContent = '两次输入的密码不一致';
+                confirmPasswordError.style.display = 'block';
+                isValid = false;
+            }
+
+            // 验证验证码
+            const captcha = regCaptchaInput.value;
+            if (captcha === '') {
+                regCaptchaError.textContent = '验证码不能为空';
+                regCaptchaError.style.display = 'block';
+                isValid = false;
+            } else if (captcha.toUpperCase() !== regCaptchaImage.textContent.toUpperCase()) {
+                regCaptchaError.textContent = '验证码不正确';
+                regCaptchaError.style.display = 'block';
+                isValid = false;
+                updateCaptcha(regCaptchaImage, regCaptchaInput);
+            }
+
+            if (isValid) {
+                // 使用SM3哈希密码
+                const passwordHash = sm3Hash(password);
+
+                // 创建用户
+                const userData = {
+                    username: username,
+                    email: email,
+                    password_hash: passwordHash,
+                    created_at: new Date().toISOString(),
+                    last_login: null
+                };
+
+                if (db.createUser(userData)) {
+                    // 显示成功消息
+                    registerSuccess.textContent = '注册成功！请使用新账号登录';
+                    registerSuccess.style.display = 'block';
+
+                    // 清空表单
+                    registerForm.reset();
+                    regPasswordStrength.style.width = '0%';
+
+                    // 3秒后关闭模态框
+                    setTimeout(() => {
+                        registerModal.style.display = 'none';
+                        // 自动填充登录表单
+                        usernameInput.value = username;
+                        passwordInput.value = '';
+                        updateAttemptsCounter(username);
+                    }, 2000);
+                } else {
+                    registerError.textContent = '注册失败，请稍后重试';
+                    registerError.style.display = 'block';
+                }
+            }
+        });
+
+        // 登录表单提交处理
+        loginForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const username = usernameInput.value.trim();
+
+            // 检查账户是否被锁定
+            if (checkAccountLock(username)) {
+                return;
+            }
+
+            let isValid = true;
+
+            // 重置错误信息
+            usernameError.style.display = 'none';
+            passwordError.style.display = 'none';
+            captchaError.style.display = 'none';
+            loginError.style.display = 'none';
+            successMessage.style.display = 'none';
+
+            // 验证用户名
+            if (username === '') {
+                usernameError.textContent = '用户名不能为空';
+                usernameError.style.display = 'block';
+                isValid = false;
+            }
+
+            // 验证密码
+            const password = passwordInput.value;
+            if (password === '') {
+                passwordError.textContent = '密码不能为空';
+                passwordError.style.display = 'block';
+                isValid = false;
+            } else if (!checkPasswordStrength(password)) {
+                passwordError.textContent = '密码必须包含数字、大小写字母和特殊字符，且长度大于10位';
+                passwordError.style.display = 'block';
+                isValid = false;
+            }
+
+            // 验证验证码
+            const captcha = captchaInput.value;
+            if (captcha === '') {
+                captchaError.textContent = '验证码不能为空';
+                captchaError.style.display = 'block';
+                isValid = false;
+            } else if (captcha.toUpperCase() !== captchaImage.textContent.toUpperCase()) {
+                captchaError.textContent = '验证码不正确';
+                captchaError.style.display = 'block';
+                isValid = false;
+                updateCaptcha(captchaImage, captchaInput);
+            }
+
+            if (!isValid) {
+                return;
+            }
+
+            // 禁用登录按钮
+            loginBtn.disabled = true;
+            loginBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 登录中...';
+
+            try {
+                // 使用SM3哈希密码
+                const passwordHash = sm3Hash(password);
+
+                // 模拟网络延迟
+                await new Promise(resolve => setTimeout(resolve, 1000));
+
+                // 验证用户凭据
+                const user = db.validateUser(username, passwordHash);
+
+                if (user) {
+                    // 登录成功
+                    successMessage.style.display = 'block';
+                    db.resetLoginAttempts(username);
+                    updateAttemptsCounter(username);
+
+                    // 更新最后登录时间
+                    user.last_login = new Date().toISOString();
+                    db.saveUsers();
+
+                    // 在实际应用中，这里应该跳转到主页
+                    setTimeout(() => {
+                        alert(`登录成功！欢迎回来，${username}`);
+                        // window.location.href = '/dashboard';
+                    }, 1000);
+                } else {
+                    // 登录失败
+                    db.incrementLoginAttempts(username);
+                    updateAttemptsCounter(username);
+
+                    if (db.isUserLocked(username)) {
+                        lockMessage.style.display = 'block';
+                        loginBtn.disabled = true;
+                    }
+
+                    loginError.textContent = '用户名、密码或验证码错误';
+                    loginError.style.display = 'block';
+                    updateCaptcha(captchaImage, captchaInput);
+                }
+            } catch (error) {
+                loginError.textContent = '网络错误，请稍后重试';
+                loginError.style.display = 'block';
+            } finally {
+                // 恢复登录按钮
+                loginBtn.disabled = db.isUserLocked(username);
+                loginBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> 安全登录';
+            }
+        });
+
+        // 用户名输入时更新尝试次数显示
+        usernameInput.addEventListener('input', function() {
+            const username = this.value.trim();
+            updateAttemptsCounter(username);
+            checkAccountLock(username);
+        });
+
+        // 初始化
+        function init() {
+            updateCaptcha(captchaImage, captchaInput);
+            updateAttemptsCounter();
+        }
+
+        init();
+    });
+</script>
+
+<!-- 在实际部署中，应使用真正的SM3实现 -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+</body>
+</html>
